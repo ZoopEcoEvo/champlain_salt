@@ -15,12 +15,10 @@ library(knitr)
 #| fig-cap: ""
 #| out-width: "90%"
 
-#knitr::include_graphics(here("Output", "Figures", "graphical_abstract.png"))
+knitr::include_graphics(here("Output", "Figures", "Graphical_Abstract.png"))
 ```
 
 ## Introduction and Central Question(s)
-
-<!--# Including the graphical abstract: add the PNG file (named 'graphical_abstract.png' into the Figures directory), then remove the hash mark before the knitr command in the chunk above -->
 
 Increasingly frequent winter warming events cause the environment to alternate from freezing to melting which can have a major impact on lake ecosystems. Specifically, road salt application followed by melting leads to runoff and increased salinity in freshwater ecosystems with detrimental effects on zooplankton communities such as reduction in thermal tolerance. Stressors like high salinity may occur in an isolated manner or in tandem with warming events.
 
@@ -82,7 +80,9 @@ knitr::include_graphics(here("Output", "Figures", "report", "lc50-trajectory-plo
 
 ## Salinity stress affects CTmax
 
-<!--# CTmax mixed effects model here; Wasn't entirely sure if you meant raw data or mixed effects model results here - I combined the raw data and parameter estimate plot. We'll hold off on including ANOVA tables in the narrative outline --> <!--# Sounds good! -->
+<!--# CTmax mixed effects model here; Wasn't entirely sure if you meant raw data or mixed effects model results here - I combined the raw data and parameter estimate plot. We'll hold off on including ANOVA tables in the narrative outline -->
+
+<!--# Sounds good! -->
 
 Key Takeways:
 
@@ -103,7 +103,9 @@ knitr::include_graphics(here("Output", "Figures", "report", "ctmax-plot-1.png"))
 
 → Different species respond differently to salt stress
 
-<!--# Proportion mortality figure here; Is this the CTmax vs. proportional mortality plots we made? --> <!--# Yes! I don't think we made any changes to it in this second round of figure edits (Yet)-->
+<!--# Proportion mortality figure here; Is this the CTmax vs. proportional mortality plots we made? -->
+
+<!--# Yes! I don't think we made any changes to it in this second round of figure edits (Yet)-->
 
 Key Takeaways:
 
