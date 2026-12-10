@@ -214,6 +214,18 @@ ctmax_2024 <- map_dfr(obs_files_2024, function(file) {
     assay_date = as_date(assay_date, format = "%m/%d/%y")
   )
 
+## ---- 3a-ii. Dose for the 2024 CTmax assays -----------------------------
+# The 2024 obs files record only "salt" or "control". Per lab notes, all
+# salt-treated L. sicilis in these assays came from the 3000 mg/L road salt dose.
+ctmax_road_salt_dose <- 3000   # mg/L road salt
+
+ctmax_2024 <- ctmax_2024 |>
+  mutate(cl_conc = case_when(
+    salt != "RoadSalt"           ~ NA_real_,
+    dose_assignment == "control" ~ 0,
+    TRUE                         ~ ctmax_road_salt_dose * 0.7 / 1000   # g/L chloride, same 0.7 factor as est_chloride
+  ))
+
 ## ---- 3b. 2025/2026 cohort (one row per animal already) --------------------
 ctmax_files_2025 <- dir("Raw_data/2025_data/ctmax_data")
 

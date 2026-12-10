@@ -12,6 +12,7 @@ Champlain diaptomid copepods
   - [Predicted survivorship across the salinity
     gradient](#predicted-survivorship-across-the-salinity-gradient)
   - [LC50 Values](#lc50-values)
+- [CTmax vs. predicted mortality](#ctmax-vs-predicted-mortality)
 - [Body Sizes](#body-sizes)
 
 ## CTmax Data
@@ -555,6 +556,111 @@ days where the interaction test above was non-significant, meaning those
 day-to-day changes in LC50 shouldn’t be over-interpreted. The `RoadSalt`
 trajectories (and `L. sicilis`/MgCl2) are comparatively well-identified
 across the full day range.
+
+## CTmax vs. predicted mortality
+
+``` r
+# Predicted mortality for each CTmax animal, from its species x salt LC50 GLMM
+# (fixed effects only), at its chloride dose and exposure day. Exposure day is
+# days from collection to the CTmax assay, capped to the days covered by the
+# survival data for that group, so the model is never extrapolated.
+ctmax_mort_data <- ctmax_data %>%
+  filter(!is.na(cl_conc)) %>%
+  left_join(group_info, by = c("species", "salt")) %>%
+  mutate(exp_day = pmin(pmax(acc_time, min_day), max_day),
+         cl_c    = cl_conc - cl_mean,      # same centring as the LC50 models
+         day_c   = exp_day - day_mean) %>%
+  group_by(species, salt) %>%
+  nest() %>%
+  left_join(lc50_models %>% dplyr::select(species, salt, model_full),
+            by = c("species", "salt")) %>%
+  mutate(data = map2(data, model_full, ~ mutate(.x,
+           pred_mort = 1 - predict(.y, newdata = .x, re.form = NA, type = "response")))) %>%
+  dplyr::select(-model_full) %>%
+  unnest(data) %>%
+  ungroup() %>%
+  # Change in CTmax relative to the mean control on the same assay date. Controls
+  # are spring water, so controls from either salt's assay that day are used.
+  group_by(assay_date, species) %>%
+  mutate(delta_ctmax = ctmax - mean(ctmax[dose_group == "Control"])) %>%
+  ungroup() %>%
+  mutate(group = interaction(species, salt, drop = TRUE))   # L. minutus has no road salt
+```
+
+``` r
+# Species x salt is collapsed into one factor because L. minutus has no road salt
+mort_full <- lmer(ctmax ~ pred_mort * group + (1 | assay_date),
+                  data = ctmax_mort_data, REML = FALSE)                # a slope per species x salt
+mort_same <- lmer(ctmax ~ group + pred_mort:species + (1 | assay_date),
+                  data = ctmax_mort_data, REML = FALSE)                # salts share one slope per species
+
+# LRT: one slope per species (salts share it) vs. a slope per salt
+knitr::kable(anova(mort_same, mort_full), digits = 3,
+             caption = "Likelihood-ratio test of whether the CTmax-mortality slope differs between salts within each species.")
+```
+
+|           | npar |      AIC |      BIC |    logLik | deviance | Chisq |  Df | Pr(\>Chisq) |
+|:----------|-----:|---------:|---------:|----------:|---------:|------:|----:|------------:|
+| mort_same |    9 | 2093.985 | 2128.834 | -1037.992 | 2075.985 |    NA |  NA |          NA |
+| mort_full |   12 | 2097.506 | 2143.972 | -1036.753 | 2073.506 | 2.479 |   3 |       0.479 |
+
+Likelihood-ratio test of whether the CTmax-mortality slope differs
+between salts within each species.
+
+``` r
+
+mort_fit <- update(mort_full, REML = TRUE)
+mort_slopes <- emmeans::emtrends(mort_fit, pairwise ~ group, var = "pred_mort", adjust = "holm")
+knitr::kable(mort_slopes$emtrends, digits = 2,
+             caption = "Change in CTmax (°C) per unit of predicted mortality (0 to 1) for each species x salt.")
+```
+
+| group               | pred_mort.trend |   SE |     df | lower.CL | upper.CL |
+|:--------------------|----------------:|-----:|-------:|---------:|---------:|
+| L. minutus.MgCl2    |           -1.10 | 4.48 | 340.41 |    -9.91 |     7.70 |
+| L. sicilis.MgCl2    |          -12.58 | 2.31 | 333.54 |   -17.13 |    -8.04 |
+| L. minutus.NaCl     |           -5.36 | 4.11 | 333.30 |   -13.44 |     2.71 |
+| L. sicilis.NaCl     |          -10.48 | 1.60 | 285.24 |   -13.63 |    -7.32 |
+| L. sicilis.RoadSalt |           -6.67 | 3.71 | 327.23 |   -13.97 |     0.63 |
+
+Change in CTmax (°C) per unit of predicted mortality (0 to 1) for each
+species x salt.
+
+``` r
+knitr::kable(mort_slopes$contrasts, digits = 3,
+             caption = "Pairwise slope differences (Holm-adjusted).")
+```
+
+| contrast                               | estimate |    SE |      df | t.ratio | p.value |
+|:---------------------------------------|---------:|------:|--------:|--------:|--------:|
+| L. minutus.MgCl2 - L. sicilis.MgCl2    |   11.481 | 5.038 | 339.200 |   2.279 |   0.233 |
+| L. minutus.MgCl2 - L. minutus.NaCl     |    4.261 | 6.056 | 339.010 |   0.704 |   1.000 |
+| L. minutus.MgCl2 - L. sicilis.NaCl     |    9.376 | 4.755 | 344.057 |   1.972 |   0.445 |
+| L. minutus.MgCl2 - L. sicilis.RoadSalt |    5.569 | 5.815 | 335.973 |   0.958 |   1.000 |
+| L. sicilis.MgCl2 - L. minutus.NaCl     |   -7.220 | 4.711 | 333.362 |  -1.532 |   1.000 |
+| L. sicilis.MgCl2 - L. sicilis.NaCl     |   -2.105 | 2.792 | 344.396 |  -0.754 |   1.000 |
+| L. sicilis.MgCl2 - L. sicilis.RoadSalt |   -5.912 | 4.372 | 329.113 |  -1.352 |   1.000 |
+| L. minutus.NaCl - L. sicilis.NaCl      |    5.115 | 4.407 | 341.307 |   1.160 |   1.000 |
+| L. minutus.NaCl - L. sicilis.RoadSalt  |    1.308 | 5.535 | 330.706 |   0.236 |   1.000 |
+| L. sicilis.NaCl - L. sicilis.RoadSalt  |   -3.807 | 4.043 | 339.513 |  -0.942 |   1.000 |
+
+Pairwise slope differences (Holm-adjusted).
+
+``` r
+ggplot(ctmax_mort_data, aes(x = pred_mort, y = delta_ctmax, colour = salt, fill = salt)) +
+  facet_wrap(~ species) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(alpha = 0.5, size = 1.5, position = position_jitter(width = 0.01, height = 0)) +
+  geom_smooth(method = "lm", formula = y ~ x, alpha = 0.2) +
+  scale_colour_manual(values = salt_cols) +
+  scale_fill_manual(values = salt_cols) +
+  labs(x = "Predicted mortality at the animal's dose",
+       y = "Change in CTmax vs.\nsame-day controls (°C)",
+       colour = "Salt", fill = "Salt") +
+  theme_matt_facets()
+```
+
+<img src="../Figures/report/ctmax-mortality-plot-1.png" style="display: block; margin: auto;" />
 
 ## Body Sizes
 
