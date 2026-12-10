@@ -1,7 +1,7 @@
 Effects of salinity acclimation on upper thermal limits of Lake
 Champlain diaptomid copepods
 ================
-2026-11-05
+2026-12-10
 
 - [CTmax Data](#ctmax-data)
 - [Survival Data](#survival-data)
@@ -145,7 +145,7 @@ ggarrange(ctmax_a, ctmax_b, nrow = 2,
 ``` r
 
 # Tallying up the individual survival data to get total n per species and salt
-species_surv_total = survival_data |> 
+species_surv_total = surv_data |> 
   ungroup() |>  
   count(species, salt)
 
@@ -420,48 +420,71 @@ salt_cols = c("MgCl2" = "#761968",
               "RoadSalt" = "red")
 
 
-lc50_models = daily_prop_data %>% 
-  filter(day != 0) %>% 
-  mutate(n_dead = initial - n_surviving) %>% 
-  group_by(species, salt) %>% 
-  nest() %>% 
-  mutate(
-    model_full = map(data, ~ glm(cbind(n_surviving, n_dead) ~ est_chloride * day,
-                                  data = .x, family = quasibinomial)),
-    model_red  = map(data, ~ glm(cbind(n_surviving, n_dead) ~ est_chloride + day,
-                                  data = .x, family = quasibinomial)),
-    interaction_test = map2(model_red, model_full, ~ anova(.x, .y, test = "F"))
-  )
+lc50_data <- daily_prop_data %>%
+  filter(day != 0, !is.na(n_surviving)) %>%
+  mutate(n_dead   = initial - n_surviving,
+         cl_g     = est_chloride / 1000,   # g/L
+         exp_date = factor(exp_date),
+         dish     = interaction(exp_date, sex, treatment, replicate, drop = TRUE)) %>%  # one level per dish
+  # Centre dose and day within each species x salt group: uncentred, the intercept
+  # sits far from the data and glmer can report false convergence failures
+  group_by(species, salt) %>%
+  mutate(cl_mean = mean(cl_g), day_mean = mean(day),
+         cl_c  = cl_g - cl_mean,
+         day_c = day - day_mean) %>%
+  ungroup()
+
+# Random intercepts for collection date (when there is more than one) and dish
+fit_lc50 <- function(d, fixed) {
+  re <- if (n_distinct(d$exp_date) > 1) "(1 | exp_date) + (1 | dish)" else "(1 | dish)"
+  glmer(as.formula(paste("cbind(n_surviving, n_dead) ~", fixed, "+", re)),
+        data = d, family = binomial,
+        control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))
+}
+
+lc50_models <- lc50_data %>%
+  group_by(species, salt) %>%
+  nest() %>%
+  mutate(model_full = map(data, ~ fit_lc50(.x, "cl_c * day_c")),
+         model_red  = map(data, ~ fit_lc50(.x, "cl_c + day_c")),
+         interaction_test = map2(model_red, model_full, ~ anova(.x, .y)))  # likelihood-ratio test
+
+# Convergence and singularity messages for a fit, kept for the table
+fit_notes <- function(m) {
+  msg <- c(m@optinfo$conv$lme4$messages, if (isSingular(m)) "singular")
+  paste(unique(msg), collapse = "; ")
+}
 ```
 
 ``` r
-interaction_summary = lc50_models %>% 
-  mutate(
-    f_stat = map_dbl(interaction_test, ~ .x$F[2]),
-    p_value = map_dbl(interaction_test, ~ .x$`Pr(>F)`[2])
-  ) %>% 
-  ungroup() %>% 
-  mutate(p_adj = p.adjust(p_value, method = "holm")) %>%  # 8 tests, one per species x salt
-  dplyr::select(species, salt, f_stat, p_value, p_adj)
+interaction_summary <- lc50_models %>%
+  mutate(n_dates    = map_int(data, ~ n_distinct(.x$exp_date)),
+         chisq      = map_dbl(interaction_test, ~ .x$Chisq[2]),
+         p_value    = map_dbl(interaction_test, ~ .x$`Pr(>Chisq)`[2]),
+         notes_full = map_chr(model_full, fit_notes),
+         notes_red  = map_chr(model_red, fit_notes)) %>%
+  ungroup() %>%
+  mutate(p_adj = p.adjust(p_value, method = "holm")) %>%
+  dplyr::select(species, salt, n_dates, chisq, p_value, p_adj, notes_full, notes_red)
 
 knitr::kable(interaction_summary, digits = 3,
-             caption = "F-test for the est_chloride:day interaction (does the dose-response relationship change over time?) within each species x salt model. p_adj applies a Holm correction across the 8 tests.")
+             caption = "Likelihood-ratio test of the chloride:day interaction in each species x salt binomial GLMM (random intercepts for collection date and dish). p_adj: Holm correction across the 8 tests.")
 ```
 
-| species         | salt     | f_stat | p_value | p_adj |
-|:----------------|:---------|-------:|--------:|------:|
-| L. sicilis      | RoadSalt | 11.137 |   0.001 | 0.008 |
-| Skistodiaptomus | RoadSalt |  0.161 |   0.689 | 1.000 |
-| Skistodiaptomus | NaCl     |  2.889 |   0.092 | 0.632 |
-| Skistodiaptomus | MgCl2    |  0.586 |   0.446 | 1.000 |
-| L. minutus      | NaCl     |  0.317 |   0.574 | 1.000 |
-| L. sicilis      | NaCl     |  2.882 |   0.090 | 0.632 |
-| L. minutus      | MgCl2    |  0.076 |   0.784 | 1.000 |
-| L. sicilis      | MgCl2    |  0.274 |   0.601 | 1.000 |
+| species | salt | n_dates | chisq | p_value | p_adj | notes_full | notes_red |
+|:---|:---|---:|---:|---:|---:|:---|:---|
+| L. sicilis | RoadSalt | 2 | 41.685 | 0.000 | 0.000 |  |  |
+| Skistodiaptomus | RoadSalt | 1 | 1.363 | 0.243 | 0.972 |  |  |
+| Skistodiaptomus | NaCl | 5 | 1.856 | 0.173 | 0.866 |  |  |
+| Skistodiaptomus | MgCl2 | 2 | 0.607 | 0.436 | 1.000 |  |  |
+| L. minutus | NaCl | 5 | 2.675 | 0.102 | 0.611 |  |  |
+| L. sicilis | NaCl | 11 | 7.880 | 0.005 | 0.035 |  |  |
+| L. minutus | MgCl2 | 3 | 0.163 | 0.686 | 1.000 |  |  |
+| L. sicilis | MgCl2 | 7 | 0.452 | 0.501 | 1.000 | boundary (singular) fit: see help(‘isSingular’); singular | boundary (singular) fit: see help(‘isSingular’); singular |
 
-F-test for the est_chloride:day interaction (does the dose-response
-relationship change over time?) within each species x salt model. p_adj
-applies a Holm correction across the 8 tests.
+Likelihood-ratio test of the chloride:day interaction in each species x
+salt binomial GLMM (random intercepts for collection date and dish).
+p_adj: Holm correction across the 8 tests.
 
 Only `L. sicilis` x RoadSalt shows a significant chloride:day
 interaction after correcting for multiple comparisons; the others are
@@ -475,49 +498,36 @@ a day-varying intercept and slope), evaluated only across the days
 actually observed within each species x salt group.
 
 ``` r
-lc50_trajectory = function(model, days) {
-  cf = coef(model)
-  vc = vcov(model)
-  b0 = cf[["(Intercept)"]]; b1 = cf[["est_chloride"]]
-  b2 = cf[["day"]];         b3 = cf[["est_chloride:day"]]
-
+# LC50(day) from the fixed effects, with a delta-method SE; centring is undone here
+lc50_trajectory <- function(model, days, cl_mean, day_mean) {
+  cf <- fixef(model); vc <- as.matrix(vcov(model))
+  b0 <- cf[["(Intercept)"]]; b1 <- cf[["cl_c"]]
+  b2 <- cf[["day_c"]];       b3 <- cf[["cl_c:day_c"]]
   map_dfr(days, function(d) {
-    N = -(b0 + b2 * d)
-    D = b1 + b3 * d
-    lc50 = N / D
-    grad = c(
-      "(Intercept)"      = -1 / D,
-      "est_chloride"     = -N / D^2,
-      "day"              = -d / D,
-      "est_chloride:day" = -N * d / D^2
-    )
-    grad = grad[rownames(vc)]
-    se = sqrt(as.numeric(t(grad) %*% vc %*% grad))
-    tibble(day = d, lc50 = lc50, se = se)
+    dc <- d - day_mean
+    N <- -(b0 + b2 * dc); D <- b1 + b3 * dc
+    grad <- c("(Intercept)" = -1 / D, "cl_c" = -N / D^2,
+              "day_c" = -dc / D,      "cl_c:day_c" = -N * dc / D^2)[rownames(vc)]
+    tibble(day = d, lc50_g = cl_mean + N / D,
+           se = sqrt(as.numeric(t(grad) %*% vc %*% grad)))
   })
 }
 
-day_range = daily_prop_data %>% 
-  filter(day != 0) %>% 
-  group_by(species, salt) %>% 
-  summarise(min_day = min(day), max_day = max(day), .groups = "drop")
+group_info <- lc50_data %>%
+  group_by(species, salt) %>%
+  summarise(min_day = min(day), max_day = max(day),
+            cl_mean = first(cl_mean), day_mean = first(day_mean), .groups = "drop")
 
-lc50_traj = lc50_models %>% 
-  dplyr::select(species, salt, model_full) %>% 
-  left_join(day_range, by = c("species", "salt")) %>% 
-  mutate(
-    traj = pmap(list(model_full, min_day, max_day), function(m, lo, hi) {
-      lc50_trajectory(m, seq(lo, hi, length.out = 30))
-    })
-  ) %>% 
-  dplyr::select(species, salt, traj) %>% 
-  unnest(traj) %>% 
-  ungroup() %>% 
-  mutate(
-    lc50_g = lc50 / 1000,
-    lwr_g = pmax((lc50 - 1.96 * se) / 1000, 0),
-    upr_g = (lc50 + 1.96 * se) / 1000
-  )
+lc50_traj <- lc50_models %>%
+  dplyr::select(species, salt, model_full) %>%
+  left_join(group_info, by = c("species", "salt")) %>%
+  mutate(traj = pmap(list(model_full, min_day, max_day, cl_mean, day_mean),
+                     \(m, lo, hi, cm, dm) lc50_trajectory(m, seq(lo, hi, length.out = 30), cm, dm))) %>%
+  dplyr::select(species, salt, traj) %>%
+  unnest(traj) %>%
+  ungroup() %>%
+  mutate(lwr_g = pmax(lc50_g - 1.96 * se, 0),
+         upr_g = lc50_g + 1.96 * se)
 ```
 
 ``` r

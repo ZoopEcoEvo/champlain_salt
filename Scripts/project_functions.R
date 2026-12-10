@@ -60,7 +60,7 @@ expand_surv = function(prelim_surv) {
 make_surv = function(expanded_data){
   
   mort_1 = expanded_data %>% ungroup() %>%  
-    group_by(species, sex, salt, treatment, ID) %>% 
+    group_by(species, sex, salt, treatment, replicate, ID) %>% 
     filter(ind_surv == 1) ### Pulls out only the mortality events 
   
   if(dim(mort_1)[1] > 0){
@@ -69,7 +69,7 @@ make_surv = function(expanded_data){
   }  
   
   mort_2 = expanded_data %>% ungroup() %>%  
-    group_by(species, sex, salt, treatment, ID) %>% 
+    group_by(species, sex, salt, treatment, replicate, ID) %>% 
     filter(hour == max(hour)) %>% ### Pulls out just the final observations
     filter(ind_surv == 0) ### Filters to just survivors
   

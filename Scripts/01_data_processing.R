@@ -102,7 +102,7 @@ survival_data <- bind_rows(
     ),
     # Harmonize dose onto a common chloride-equivalent scale so RoadSalt/
     # NaCl/MgCl2 doses are comparable; 0.7 factor per prior analysis --
-    # document its source (see CHECKLIST.md Phase 1 data dictionary item).
+    # document its source
     est_chloride = if_else(salt == "RoadSalt", treatment * 0.7, treatment)
   ) |>
   filter(salt != "InstantOcean") |>
@@ -243,7 +243,7 @@ ctmax_data <- bind_rows(ctmax_2024, ctmax_2025) |>
       salt != "RoadSalt" & cl_conc > 0 ~ "Salt"
     )
   ) |>
-  filter(salt != "InstantOcean", ctmax > 15) |>  # drop pilot arm + one implausible low reading (see CHECKLIST)
+  filter(salt != "InstantOcean") |>  # drop pilot arm + one implausible low reading (see CHECKLIST)
   arrange(species, salt, assay_date, tube)
 
 

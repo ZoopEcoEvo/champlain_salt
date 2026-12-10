@@ -2,14 +2,11 @@
 library(rmarkdown)
 library(survival)
 library(survminer)
-library(MASS)
 library(tidyverse)
 library(lubridate)
-library(slider)
-library(dataRetrieval)
 library(ggpubr)
-library(ggsurvfit)
-library(dabestr)
+library(emmeans)
+library(janitor)
 library(lme4)
 library(lmerTest)
 
@@ -52,9 +49,9 @@ if(make_report == T){
            )) %>% 
     dplyr::select(assay_date, assay, "size" = body_size_mm, "tube" = tube_number, species)
 
- # render(input = "Output/Reports/report.Rmd", #Input the path to your .Rmd file here
-         #output_file = "report", #Name your file here if you want it to have a different name; leave off the .html, .md, etc. - it will add the correct one automatically
-       #  output_format = "all")
+ render(input = "Output/Reports/report.Rmd", #Input the path to your .Rmd file here
+        output_file = "report", #Name your file here if you want it to have a different name; leave off the .html, .md, etc. - it will add the correct one automatically
+        output_format = "all")
   
   render(input = "Output/Reports/manuscript_narrative.Rmd", #Input the path to your .Rmd file here
          #output_file = "report", #Name your file here if you want it to have a different name; leave off the .html, .md, etc. - it will add the correct one automatically
@@ -66,7 +63,7 @@ if(make_report == T){
 ##################################
 
 if(knit_manuscript == T){
-  render(input = "Manuscript/manuscript_name.Rmd", #Input the path to your .Rmd file here
+  render(input = "Manuscript/sharp_etal_2027.Rmd", #Input the path to your .Rmd file here
          output_file = paste("dev_draft_", Sys.Date(), sep = ""), #Name your file here; as it is, this line will create reports named with the date
                                                                   #NOTE: Any file with the dev_ prefix in the Drafts directory will be ignored. Remove "dev_" if you want to include draft files in the GitHub repo
          output_dir = "Output/Drafts/", #Set the path to the desired output directory here
