@@ -443,6 +443,66 @@ ggplot(aes(x = day, y = lc50_g, colour = salt, fill = salt)) +
 
 The ribbon width makes the earlier instability visible rather than hiding it: for example, the `L. sicilis`/NaCl and `Skistodiaptomus`/MgCl2 trajectories carry very wide intervals at the days where the interaction test above was non-significant, meaning those day-to-day changes in LC50 shouldn't be over-interpreted. The `RoadSalt` trajectories (and `L. sicilis`/MgCl2) are comparatively well-identified across the full day range.
 
+## CTmax vs. predicted mortality
+
+```{r ctmax-mortality-data}
+# Predicted mortality for each CTmax animal, from its species x salt LC50 GLMM
+# (fixed effects only), at its chloride dose and exposure day. Exposure day is
+# days from collection to the CTmax assay, capped to the days covered by the
+# survival data for that group, so the model is never extrapolated.
+ctmax_mort_data <- ctmax_data %>%
+  filter(salt %in% c("NaCl", "MgCl2"), !is.na(cl_conc)) %>%   # 2024 road salt has no per-animal dose
+  left_join(group_info, by = c("species", "salt")) %>%
+  mutate(exp_day = pmin(pmax(acc_time, min_day), max_day),
+         cl_c    = cl_conc - cl_mean,      # same centring as the LC50 models
+         day_c   = exp_day - day_mean) %>%
+  group_by(species, salt) %>%
+  nest() %>%
+  left_join(lc50_models %>% dplyr::select(species, salt, model_full),
+            by = c("species", "salt")) %>%
+  mutate(data = map2(data, model_full, ~ mutate(.x,
+           pred_mort = 1 - predict(.y, newdata = .x, re.form = NA, type = "response")))) %>%
+  dplyr::select(-model_full) %>%
+  unnest(data) %>%
+  ungroup() %>%
+  # Change in CTmax relative to the mean control on the same assay date. Controls
+  # are spring water, so controls from either salt's assay that day are used.
+  group_by(assay_date, species) %>%
+  mutate(delta_ctmax = ctmax - mean(ctmax[dose_group == "Control"])) %>%
+  ungroup()
+```
+
+```{r ctmax-mortality-model}
+# Does CTmax fall with predicted mortality, and does the slope differ between salts?
+mort_full  <- lmer(ctmax ~ pred_mort * salt * species + (1 | assay_date),
+                   data = ctmax_mort_data, REML = FALSE)
+mort_same  <- lmer(ctmax ~ pred_mort * species + salt * species + (1 | assay_date),
+                   data = ctmax_mort_data, REML = FALSE)
+
+# LRT: one slope per species (salts share it) vs. a slope per salt
+knitr::kable(anova(mort_same, mort_full), digits = 3,
+             caption = "Likelihood-ratio test of whether the CTmax-mortality slope differs between salts within each species.")
+
+mort_fit <- update(mort_full, REML = TRUE)
+knitr::kable(emmeans::emtrends(mort_fit, ~ salt | species, var = "pred_mort"), digits = 2,
+             caption = "Change in CTmax (°C) per unit of predicted mortality (0 to 1) for each species x salt.")
+```
+
+```{r ctmax-mortality-plot, fig.width=9, fig.height=4.5}
+ggplot(ctmax_mort_data, aes(x = pred_mort, y = delta_ctmax, colour = salt, fill = salt)) +
+  facet_wrap(~ species) +
+  geom_hline(yintercept = 0, colour = "grey60") +
+  geom_point(alpha = 0.5, size = 1.5, position = position_jitter(width = 0.01, height = 0)) +
+  geom_smooth(method = "lm", formula = y ~ x, alpha = 0.2) +
+  scale_colour_manual(values = salt_cols) +
+  scale_fill_manual(values = salt_cols) +
+  labs(x = "Predicted mortality at the animal's dose",
+       y = "Change in CTmax vs.\nsame-day controls (°C)",
+       colour = "Salt", fill = "Salt") +
+  theme_matt_facets()
+```
+
+
 ## Body Sizes
 
 ```{r size-plot, fig.width=6, fig.height=3}

@@ -50,6 +50,7 @@ surv_2024 <- map_dfr(surv_files_2024, function(file) {
 
   raw_data |>
     select(species, sex, salt, treatment, replicate, starts_with("hour_")) |>
+    fix_counts(file = file) |>
     expand_surv() |>
     make_surv() |>
     mutate(exp_date = as_date(exp_date))
@@ -77,7 +78,8 @@ surv_2025 <- map_dfr(surv_files_2025, function(file) {
     janitor::clean_names() |>
     mutate(sex = "female", replicate = row_number()) |>
     select(species, sex, replicate, "salt" = treatment,
-           "treatment" = cl_concentration_mg_l, starts_with("x"))
+           "treatment" = cl_concentration_mg_l, starts_with("x")) |>
+    fix_counts(file = file)
 
   raw_data |>
     expand_surv() |>
@@ -134,6 +136,7 @@ daily_prop_2024 <- map_dfr(surv_files_2024, function(file) {
 
   raw_data |>
     select(species, sex, salt, treatment, replicate, starts_with("hour_")) |>
+    fix_counts(file = file) |>
     pivot_longer(starts_with("hour_"), names_to = "hour", values_to = "n_surviving",
                  names_prefix = "hour_") |>
     mutate(hour = as.numeric(hour)) |>
@@ -155,7 +158,8 @@ daily_prop_2025 <- map_dfr(surv_files_2025, function(file) {
     janitor::clean_names() |>
     mutate(sex = "female", replicate = row_number()) |>
     select(species, sex, replicate, "salt" = treatment,
-           "treatment" = cl_concentration_mg_l, starts_with("x"))
+           "treatment" = cl_concentration_mg_l, starts_with("x")) |>
+    fix_counts(file = file)
 
   raw_data |>
     pivot_longer(starts_with("x"), names_to = "hour", values_to = "n_surviving") |>
@@ -206,7 +210,7 @@ ctmax_2024 <- map_dfr(obs_files_2024, function(file) {
   select("collection_temp" = lab_temp, "assay_date" = experiment_date, species, sex,
          "exp_rep" = experiment, salt, tube, "dose_assignment" = treatment, ctmax) |>
   mutate(
-    acc_time = 6,   # fixed 6 h lab acclimation for this cohort -- document source (CHECKLIST Phase 1)
+    acc_time = 6,   # fixed 6 h lab acclimation for this cohort
     assay_date = as_date(assay_date, format = "%m/%d/%y")
   )
 
@@ -243,7 +247,7 @@ ctmax_data <- bind_rows(ctmax_2024, ctmax_2025) |>
       salt != "RoadSalt" & cl_conc > 0 ~ "Salt"
     )
   ) |>
-  filter(salt != "InstantOcean") |>  # drop pilot arm + one implausible low reading (see CHECKLIST)
+  filter(salt != "InstantOcean") |>  # drop pilot treatment
   arrange(species, salt, assay_date, tube)
 
 

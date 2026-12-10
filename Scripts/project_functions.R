@@ -77,3 +77,33 @@ make_surv = function(expanded_data){
   
   return(surv_data)
 }
+
+# fix_counts() =============================================================
+# Survivor counts within a dish should never go up. Where one does, apply a
+# rule in code (raw files stay as recorded) and report each dish it changes.
+#   rule = "alive_later"     : a copepod seen alive at a later check was alive
+#                              at every earlier one, so earlier counts are raised
+#                              (n[t] = max of n[t], n[t+1], ...). Default.
+#   rule = "dead_stays_dead" : once counted dead, it stays dead, so later counts
+#                              are lowered (n[t] = min of n[1..t]).
+fix_counts = function(raw, file, rule = c("alive_later", "dead_stays_dead")) {
+  rule = match.arg(rule)
+  hour_cols = names(raw)[str_detect(names(raw), "^hour_|^x\\d")]
+  counts = as.matrix(raw[hour_cols])
+  
+  fixed = counts
+  for (i in seq_len(nrow(counts))) {
+    n = counts[i, ]; ok = !is.na(n)
+    fixed[i, ok] = if (rule == "alive_later") rev(cummax(rev(n[ok]))) else cummin(n[ok])
+  }
+  
+  changed = which(rowSums(fixed != counts, na.rm = TRUE) > 0)
+  for (i in changed) {
+    message(sprintf("fix_counts (%s): %s, row %d, %s %s: %s -> %s", rule, file, i,
+                    raw$salt[i], raw$treatment[i],
+                    paste(counts[i, ], collapse = ","), paste(fixed[i, ], collapse = ",")))
+  }
+  
+  raw[hour_cols] = fixed
+  raw
+}

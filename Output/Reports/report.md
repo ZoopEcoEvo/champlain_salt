@@ -47,10 +47,10 @@ species_ctmax_total %>%
 
 | species    | salt     | total | collections | mean_n |
 |:-----------|:---------|------:|------------:|-------:|
-| L. minutus | MgCl2    |    50 |           4 |  12.50 |
+| L. minutus | MgCl2    |    51 |           4 |  12.75 |
 | L. minutus | NaCl     |    45 |           4 |  11.25 |
-| L. sicilis | MgCl2    |    60 |           4 |  15.00 |
-| L. sicilis | NaCl     |   112 |           4 |  28.00 |
+| L. sicilis | MgCl2    |    68 |           4 |  17.00 |
+| L. sicilis | NaCl     |   121 |           4 |  30.25 |
 | L. sicilis | RoadSalt |    70 |           2 |  35.00 |
 
 Sample size information from the CTmax experiments. Shown here for each
@@ -78,12 +78,12 @@ salt.model = lmer(data = ctmax_model_data,
 knitr::kable(car::Anova(salt.model, type = "III"))
 ```
 
-|                   |       Chisq |  Df | Pr(\>Chisq) |
-|:------------------|------------:|----:|------------:|
-| (Intercept)       | 1037.588405 |   1 |   0.0000000 |
-| species           |    3.331021 |   1 |   0.0679846 |
-| treatment         |   11.870227 |   3 |   0.0078412 |
-| species:treatment |    4.987240 |   2 |   0.0826104 |
+|                   |      Chisq |  Df | Pr(\>Chisq) |
+|:------------------|-----------:|----:|------------:|
+| (Intercept)       | 598.191534 |   1 |   0.0000000 |
+| species           |   1.981219 |   1 |   0.1592621 |
+| treatment         |   7.610403 |   3 |   0.0547886 |
+| species:treatment |   9.813249 |   2 |   0.0073974 |
 
 The mixed effects model indicates that there was a significant
 interaction between salt type and treatment. We examined this
@@ -100,12 +100,12 @@ knitr::kable(salt.means)
 
 | contrast           | species    |  estimate |        SE |       df |   t.ratio |   p.value |
 |:-------------------|:-----------|----------:|----------:|---------:|----------:|----------:|
-| MgCl2 - Control    | L. minutus | -1.729931 | 0.8960541 | 328.6123 | -1.930610 | 0.1009904 |
-| NaCl - Control     | L. minutus | -1.251677 | 0.9536922 | 328.6998 | -1.312454 | 0.3246168 |
+| MgCl2 - Control    | L. minutus | -2.151063 | 1.2054294 | 347.0678 | -1.784479 | 0.1376265 |
+| NaCl - Control     | L. minutus | -1.041712 | 1.2893005 | 347.2342 | -0.807967 | 0.6290302 |
 | RoadSalt - Control | L. minutus |        NA |        NA |       NA |        NA |        NA |
-| MgCl2 - Control    | L. sicilis | -4.330819 | 0.7748613 | 286.0137 | -5.589154 | 0.0000002 |
-| NaCl - Control     | L. sicilis | -2.563960 | 0.6183769 | 301.4532 | -4.146274 | 0.0001306 |
-| RoadSalt - Control | L. sicilis | -2.101896 | 0.7553630 | 323.3560 | -2.782630 | 0.0161505 |
+| MgCl2 - Control    | L. sicilis | -6.930040 | 0.9831198 | 298.8630 | -7.049029 | 0.0000000 |
+| NaCl - Control     | L. sicilis | -3.721147 | 0.8163866 | 308.2243 | -4.558069 | 0.0000222 |
+| RoadSalt - Control | L. sicilis | -2.122675 | 1.0205412 | 337.0927 | -2.079950 | 0.1005273 |
 
 ``` r
 
@@ -179,12 +179,12 @@ species_surv_total %>%
 |:----------------|:---------|----:|-----------:|-------:|----------------:|
 | L. minutus      | MgCl2    | 151 |          3 |   5.03 |            9.00 |
 | L. minutus      | NaCl     | 177 |          5 |   4.92 |            6.80 |
-| L. sicilis      | MgCl2    | 316 |          7 |   4.97 |            8.14 |
-| L. sicilis      | NaCl     | 397 |         11 |   4.95 |            6.27 |
-| L. sicilis      | RoadSalt | 283 |          2 |  10.13 |            8.00 |
+| L. sicilis      | MgCl2    | 313 |          7 |   4.97 |            8.14 |
+| L. sicilis      | NaCl     | 401 |         11 |   4.95 |            6.27 |
+| L. sicilis      | RoadSalt | 314 |          2 |  10.13 |            8.00 |
 | Skistodiaptomus | MgCl2    |  71 |          2 |   4.44 |            7.00 |
 | Skistodiaptomus | NaCl     | 142 |          5 |   4.58 |            5.80 |
-| Skistodiaptomus | RoadSalt | 202 |          1 |   4.67 |            8.00 |
+| Skistodiaptomus | RoadSalt | 224 |          1 |   4.67 |            8.00 |
 
 Sample size information from the survivorship experiments. Shown here
 for each species and salt type are the total number of individuals
@@ -250,32 +250,32 @@ summary(weibull_fit)
 ## survreg(formula = Surv(hour, ind_surv) ~ group * est_chloride, 
 ##     data = surv_model_data, dist = "weibull", cluster = exp_date)
 ##                                                Value  Std. Err (Naive SE)     z       p
-## (Intercept)                                 7.472481  0.911514   0.581635  8.20 2.4e-16
-## groupL. sicilis.MgCl2                       1.577121  0.947170   0.739229  1.67   0.096
-## groupSkistodiaptomus.MgCl2                 -1.622002  0.989738   0.659804 -1.64   0.101
-## groupL. minutus.NaCl                       -1.156977  1.046172   0.647554 -1.11   0.269
-## groupL. sicilis.NaCl                       -0.274767  1.052038   0.651220 -0.26   0.794
-## groupSkistodiaptomus.NaCl                  -0.548260  1.089259   0.621371 -0.50   0.615
-## groupL. sicilis.RoadSalt                   -0.278758  0.887573   0.602683 -0.31   0.753
-## groupSkistodiaptomus.RoadSalt              -1.273433  0.884985   0.619075 -1.44   0.150
-## est_chloride                               -0.001499  0.000598   0.000395 -2.51   0.012
-## groupL. sicilis.MgCl2:est_chloride         -0.000379  0.000614   0.000441 -0.62   0.537
-## groupSkistodiaptomus.MgCl2:est_chloride     0.001529  0.000661   0.000719  2.31   0.021
-## groupL. minutus.NaCl:est_chloride           0.000673  0.000761   0.000451  0.88   0.376
-## groupL. sicilis.NaCl:est_chloride           0.000746  0.000634   0.000419  1.18   0.239
-## groupSkistodiaptomus.NaCl:est_chloride     -0.000867  0.000700   0.000438 -1.24   0.216
-## groupL. sicilis.RoadSalt:est_chloride       0.000774  0.000591   0.000396  1.31   0.190
-## groupSkistodiaptomus.RoadSalt:est_chloride  0.001131  0.000593   0.000399  1.91   0.056
-## Log(scale)                                 -0.579117  0.088830   0.039251 -6.52 7.1e-11
+## (Intercept)                                 7.367150  0.881649   0.557602  8.36 < 2e-16
+## groupL. sicilis.MgCl2                       1.580450  0.922251   0.714224  1.71   0.087
+## groupSkistodiaptomus.MgCl2                 -1.560799  0.954694   0.632947 -1.63   0.102
+## groupL. minutus.NaCl                       -1.111907  1.008972   0.621577 -1.10   0.270
+## groupL. sicilis.NaCl                       -0.245473  1.024255   0.626149 -0.24   0.811
+## groupSkistodiaptomus.NaCl                  -0.474080  1.056628   0.596870 -0.45   0.654
+## groupL. sicilis.RoadSalt                   -0.502999  0.855778   0.571931 -0.59   0.557
+## groupSkistodiaptomus.RoadSalt              -1.281873  0.854340   0.586252 -1.50   0.134
+## est_chloride                               -0.001442  0.000578   0.000379 -2.49   0.013
+## groupL. sicilis.MgCl2:est_chloride         -0.000391  0.000595   0.000424 -0.66   0.511
+## groupSkistodiaptomus.MgCl2:est_chloride     0.001471  0.000638   0.000689  2.30   0.021
+## groupL. minutus.NaCl:est_chloride           0.000646  0.000734   0.000433  0.88   0.379
+## groupL. sicilis.NaCl:est_chloride           0.000714  0.000614   0.000403  1.16   0.245
+## groupSkistodiaptomus.NaCl:est_chloride     -0.000898  0.000678   0.000421 -1.32   0.185
+## groupL. sicilis.RoadSalt:est_chloride       0.000813  0.000571   0.000380  1.42   0.154
+## groupSkistodiaptomus.RoadSalt:est_chloride  0.001076  0.000572   0.000382  1.88   0.060
+## Log(scale)                                 -0.621551  0.094614   0.037266 -6.57 5.1e-11
 ## 
-## Scale= 0.56 
+## Scale= 0.537 
 ## 
 ## Weibull distribution
-## Loglik(model)= -2956.2   Loglik(intercept only)= -3389.9
-##  Chisq= 867.4 on 15 degrees of freedom, p= 3.3e-175 
+## Loglik(model)= -3208   Loglik(intercept only)= -3680.4
+##  Chisq= 944.8 on 15 degrees of freedom, p= 9e-192 
 ## (Loglikelihood assumes independent observations)
 ## Number of Newton-Raphson Iterations: 8 
-## n= 1739
+## n= 1793
 ```
 
 `survreg()` coefficients are on the log(time) scale; exponentiating
@@ -288,17 +288,17 @@ knitr::kable(exp(coef(weibull_fit)), col.names = "Acceleration factor", digits =
 
 |                                            | Acceleration factor |
 |:-------------------------------------------|--------------------:|
-| (Intercept)                                |            1758.965 |
-| groupL. sicilis.MgCl2                      |               4.841 |
-| groupSkistodiaptomus.MgCl2                 |               0.198 |
-| groupL. minutus.NaCl                       |               0.314 |
-| groupL. sicilis.NaCl                       |               0.760 |
-| groupSkistodiaptomus.NaCl                  |               0.578 |
-| groupL. sicilis.RoadSalt                   |               0.757 |
-| groupSkistodiaptomus.RoadSalt              |               0.280 |
+| (Intercept)                                |            1583.116 |
+| groupL. sicilis.MgCl2                      |               4.857 |
+| groupSkistodiaptomus.MgCl2                 |               0.210 |
+| groupL. minutus.NaCl                       |               0.329 |
+| groupL. sicilis.NaCl                       |               0.782 |
+| groupSkistodiaptomus.NaCl                  |               0.622 |
+| groupL. sicilis.RoadSalt                   |               0.605 |
+| groupSkistodiaptomus.RoadSalt              |               0.278 |
 | est_chloride                               |               0.999 |
 | groupL. sicilis.MgCl2:est_chloride         |               1.000 |
-| groupSkistodiaptomus.MgCl2:est_chloride    |               1.002 |
+| groupSkistodiaptomus.MgCl2:est_chloride    |               1.001 |
 | groupL. minutus.NaCl:est_chloride          |               1.001 |
 | groupL. sicilis.NaCl:est_chloride          |               1.001 |
 | groupSkistodiaptomus.NaCl:est_chloride     |               0.999 |
@@ -478,9 +478,9 @@ knitr::kable(interaction_summary, digits = 3,
 | Skistodiaptomus | NaCl | 5 | 1.856 | 0.173 | 0.866 |  |  |
 | Skistodiaptomus | MgCl2 | 2 | 0.607 | 0.436 | 1.000 |  |  |
 | L. minutus | NaCl | 5 | 2.675 | 0.102 | 0.611 |  |  |
-| L. sicilis | NaCl | 11 | 7.880 | 0.005 | 0.035 |  |  |
+| L. sicilis | NaCl | 11 | 7.821 | 0.005 | 0.036 |  |  |
 | L. minutus | MgCl2 | 3 | 0.163 | 0.686 | 1.000 |  |  |
-| L. sicilis | MgCl2 | 7 | 0.452 | 0.501 | 1.000 | boundary (singular) fit: see help(‘isSingular’); singular | boundary (singular) fit: see help(‘isSingular’); singular |
+| L. sicilis | MgCl2 | 7 | 0.336 | 0.562 | 1.000 | boundary (singular) fit: see help(‘isSingular’); singular | boundary (singular) fit: see help(‘isSingular’); singular |
 
 Likelihood-ratio test of the chloride:day interaction in each species x
 salt binomial GLMM (random intercepts for collection date and dish).
